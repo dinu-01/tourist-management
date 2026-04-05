@@ -99,7 +99,7 @@ export default function Signup() {
             mb: 1,
           }}
         >
-          Booking.Sudern
+          Booking SL
         </Typography>
 
         <Typography

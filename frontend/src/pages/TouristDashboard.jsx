@@ -96,7 +96,7 @@ export default function TouristDashboard() {
   const [feedbackComment, setFeedbackComment] = useState("");
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
 
-  // ✅ Edit Feedback Dialog
+  // Edit Feedback Dialog
   const [editFeedbackDialogOpen, setEditFeedbackDialogOpen] = useState(false);
   const [editingFeedback, setEditingFeedback] = useState(null);
   const [editRating, setEditRating] = useState(0);
@@ -309,9 +309,21 @@ export default function TouristDashboard() {
   const loadMyFeedback = async () => {
     try {
       const res = await api.get("/feedback/my-feedback");
-      setMyFeedback(res.data || []);
+      // Handle different response structures
+      let feedbackData = [];
+      if (res.data && Array.isArray(res.data)) {
+        feedbackData = res.data;
+      } else if (res.data && res.data.feedback && Array.isArray(res.data.feedback)) {
+        feedbackData = res.data.feedback;
+      } else if (res.data && res.data.data && Array.isArray(res.data.data)) {
+        feedbackData = res.data.data;
+      } else {
+        feedbackData = [];
+      }
+      setMyFeedback(feedbackData);
     } catch (err) {
       console.error("Failed to load feedback", err);
+      setMyFeedback([]);
     }
   };
 
@@ -347,20 +359,19 @@ export default function TouristDashboard() {
 
   const handleSubmitFeedback = async () => {
     if (feedbackRating === 0) {
-      setError("Please select a rating");
+      showSnackbar("Please select a rating", "error");
       return;
     }
     if (!feedbackTitle.trim()) {
-      setError("Please enter a title");
+      showSnackbar("Please enter a title", "error");
       return;
     }
     if (!feedbackComment.trim()) {
-      setError("Please enter your feedback");
+      showSnackbar("Please enter your feedback", "error");
       return;
     }
 
     setSubmittingFeedback(true);
-    setError("");
 
     try {
       await api.post("/feedback", {
@@ -375,17 +386,17 @@ export default function TouristDashboard() {
       });
 
       setFeedbackDialogOpen(false);
-      loadMyFeedback();
+      await loadMyFeedback();
       showSnackbar("Feedback submitted successfully! Thank you for your review.", "success");
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to submit feedback");
+      console.error("Submit feedback error:", err);
       showSnackbar(err.response?.data?.message || "Failed to submit feedback", "error");
     } finally {
       setSubmittingFeedback(false);
     }
   };
 
-  // ✅ Handle Edit Feedback - Check if feedback is verified
+  // Handle Edit Feedback - Check if feedback is verified
   const handleEditFeedback = (feedback) => {
     // Check if feedback is verified by admin
     if (feedback.isVerified) {
@@ -408,7 +419,7 @@ export default function TouristDashboard() {
     setEditFeedbackDialogOpen(true);
   };
 
-  // ✅ Handle Update Feedback
+  // Handle Update Feedback
   const handleUpdateFeedback = async () => {
     if (editRating === 0) {
       setEditError("Please select a rating");
@@ -445,7 +456,7 @@ export default function TouristDashboard() {
     }
   };
 
-  // ✅ Handle Delete Feedback - Always allowed
+  // Handle Delete Feedback - Always allowed
   const handleDeleteClick = (feedback) => {
     setDeletingFeedback(feedback);
     setDeleteDialogOpen(true);
@@ -782,7 +793,7 @@ export default function TouristDashboard() {
                 <Typography sx={{ fontSize: "20px", fontWeight: 700, color: COLORS.dark }}>My Profile Details</Typography>
                 <Box sx={{ display: "flex", gap: 1.5 }}>
                   <Button variant="outlined" startIcon={<EditIcon />} onClick={() => setEditDialogOpen(true)} sx={{ borderRadius: 1, fontSize: "12px", py: 0.5 }}>Edit Profile</Button>
-                  <Button variant="outlined" color="error" startIcon={<DeleteIcon />} onClick={() => setDeleteDialogOpen(true)} sx={{ borderRadius: 1, fontSize: "12px", py: 0.5 }}>Delete Account</Button>
+                  <Button variant="outlined" color="error" startIcon={<DeleteIcon />} onClick={handleDeleteProfile} sx={{ borderRadius: 1, fontSize: "12px", py: 0.5 }}>Delete Account</Button>
                 </Box>
               </Box>
               <Grid container spacing={2.5}>
@@ -988,7 +999,7 @@ export default function TouristDashboard() {
             </Tabs>
 
             {feedbackTab === 0 && (
-              myFeedback.length === 0 ? (
+              !myFeedback || myFeedback.length === 0 ? (
                 <Alert severity="info" sx={{ borderRadius: 1 }}>You haven't written any reviews yet. Rate your bookings to share your experience!</Alert>
               ) : (
                 <Grid container spacing={2}>
@@ -1033,13 +1044,6 @@ export default function TouristDashboard() {
                                     sx={{ height: 20, fontSize: "10px", bgcolor: COLORS.warning, color: "white" }}
                                   />
                                 )}
-                                {fb.isEdited && (
-                                  <Chip 
-                                    label="Edited" 
-                                    size="small" 
-                                    sx={{ height: 20, fontSize: "10px", bgcolor: COLORS.info, color: "white" }}
-                                  />
-                                )}
                               </Box>
                             </Box>
                             <Rating value={fb.rating} readOnly size="small" />
@@ -1051,7 +1055,6 @@ export default function TouristDashboard() {
                           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1.5 }}>
                             <Typography variant="caption" color="text.secondary">
                               Submitted: {new Date(fb.createdAt).toLocaleDateString()}
-                              {fb.lastEditedAt && ` | Edited: ${new Date(fb.lastEditedAt).toLocaleDateString()}`}
                             </Typography>
                             <Box>
                               {canEdit && (
@@ -1119,14 +1122,14 @@ export default function TouristDashboard() {
             )}
 
             {feedbackTab === 1 && (
-              allBookings.length === 0 ? (
+              !allBookings || allBookings.length === 0 ? (
                 <Alert severity="info" sx={{ borderRadius: 1 }}>
                   You don't have any bookings yet. Make a booking to leave a review!
                 </Alert>
               ) : (
                 <Grid container spacing={2}>
                   {allBookings.map((booking) => {
-                    const existingFeedback = myFeedback.find(fb => fb.bookingId === booking._id);
+                    const existingFeedback = myFeedback?.find(fb => fb.bookingId === booking._id);
                     const alreadyReviewed = !!existingFeedback;
                     
                     return (
@@ -1275,16 +1278,6 @@ export default function TouristDashboard() {
           </DialogActions>
         </Dialog>
 
-        {/* Delete Account Dialog */}
-        <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-          <DialogTitle sx={{ bgcolor: COLORS.light, fontWeight: 700, fontSize: "18px" }}>Delete Account?</DialogTitle>
-          <DialogContent><Alert severity="warning" sx={{ borderRadius: 1 }}>This action cannot be undone. All your data will be permanently deleted.</Alert></DialogContent>
-          <DialogActions sx={{ bgcolor: COLORS.light, py: 1.5 }}>
-            <Button onClick={() => setDeleteDialogOpen(false)} sx={{ fontSize: "13px" }}>Cancel</Button>
-            <Button onClick={handleDeleteProfile} color="error" variant="contained" sx={{ borderRadius: 1, fontSize: "13px" }}>Delete Permanently</Button>
-          </DialogActions>
-        </Dialog>
-
         {/* Create Feedback Dialog */}
         <Dialog open={feedbackDialogOpen} onClose={() => setFeedbackDialogOpen(false)} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ bgcolor: COLORS.light, fontWeight: 700, color: COLORS.dark }}>
@@ -1331,7 +1324,7 @@ export default function TouristDashboard() {
           </DialogActions>
         </Dialog>
 
-        {/* ✅ Edit Feedback Dialog */}
+        {/* Edit Feedback Dialog */}
         <Dialog open={editFeedbackDialogOpen} onClose={() => setEditFeedbackDialogOpen(false)} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ bgcolor: COLORS.light, fontWeight: 700, color: COLORS.dark }}>
             Edit Your Review
@@ -1383,7 +1376,7 @@ export default function TouristDashboard() {
         </Dialog>
 
         {/* Delete Feedback Confirmation Dialog */}
-        <Dialog open={deleteDialogOpen && !!deletingFeedback} onClose={() => setDeleteDialogOpen(false)}>
+        <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
           <DialogTitle sx={{ bgcolor: COLORS.light, fontWeight: 700, fontSize: "18px" }}>
             Delete Review?
           </DialogTitle>

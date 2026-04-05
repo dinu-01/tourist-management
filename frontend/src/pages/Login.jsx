@@ -123,7 +123,7 @@ export default function Login() {
             mb: 1,
           }}
         >
-          Booking.Sudern
+          Booking SL
         </Typography>
 
         <Typography

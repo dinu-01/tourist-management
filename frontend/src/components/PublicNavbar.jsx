@@ -71,7 +71,7 @@ export default function PublicNavbar() {
           >
             <TravelExploreIcon color="primary" />
             <Typography variant="h6" fontWeight={800}>
-              Booking.Sudern
+              Booking SL
             </Typography>
           </Box>
 

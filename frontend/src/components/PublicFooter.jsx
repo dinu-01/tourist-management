@@ -10,7 +10,7 @@ export default function PublicFooter() {
         <Grid container spacing={2} alignItems="center">
           <Grid item xs={12} md={6}>
             <Typography variant="body2">
-              © {new Date().getFullYear()} Booking.Sudern All rights reserved.
+              © {new Date().getFullYear()} Booking SL All rights reserved.
             </Typography>
           </Grid>
           <Grid item xs={12} md={6}>

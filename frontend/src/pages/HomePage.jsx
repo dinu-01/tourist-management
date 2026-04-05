@@ -47,6 +47,15 @@ export default function HomePage() {
   // Feedback state
   const [publicFeedback, setPublicFeedback] = useState([]);
   const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackStats, setFeedbackStats] = useState({
+    total: 0,
+    averageRating: 0,
+    byProviderType: {
+      hotel: 0,
+      guide: 0,
+      vehicleCenter: 0
+    }
+  });
   const feedbackSectionRef = useRef(null);
   
   // Popular currencies
@@ -118,85 +127,48 @@ export default function HomePage() {
   // Currency API Key
   const CURRENCY_API_KEY = "0552a369374cf9be4b22c397";
 
-  // ✅ DEFINE fetchPublicFeedback FIRST (BEFORE using it in useEffect)
+  // Get avatar URL from name
+  const getAvatarUrl = (name) => {
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'User')}&background=0D47A1&color=fff&size=80&rounded=true&bold=true&length=2`;
+  };
+
+  // FETCH ONLY ADMIN-VERIFIED FEEDBACK
   const fetchPublicFeedback = async () => {
     try {
       setFeedbackLoading(true);
-      // Fetch only verified and visible feedback for homepage
-      const response = await fetch("http://localhost:5000/api/feedback/public?limit=9");
+      const response = await fetch("http://localhost:5000/api/feedback/public/recent?limit=12");
       
       if (!response.ok) throw new Error("Failed to fetch feedback");
       
       const data = await response.json();
-      setPublicFeedback(data.feedback || []);
+      
+      let feedbackData = [];
+      let stats = {
+        total: 0,
+        averageRating: 0,
+        byProviderType: { hotel: 0, guide: 0, vehicleCenter: 0 }
+      };
+      
+      if (data.success && data.feedback) {
+        feedbackData = data.feedback;
+        if (data.stats) {
+          stats = data.stats;
+        }
+      } else if (Array.isArray(data)) {
+        feedbackData = data;
+      } else if (data.feedback && Array.isArray(data.feedback)) {
+        feedbackData = data.feedback;
+      } else {
+        feedbackData = [];
+      }
+      
+      setPublicFeedback(feedbackData);
+      setFeedbackStats(stats);
+      
+      console.log(`Loaded ${feedbackData.length} verified feedback entries`);
     } catch (error) {
       console.error("Error fetching public feedback:", error);
-      // Fallback to mock data if API fails
-      const mockFeedback = [
-        {
-          _id: "1",
-          providerName: "Grand Oriental Hotel",
-          providerType: "hotel",
-          touristName: "John Doe",
-          rating: 5,
-          title: "Amazing experience!",
-          comment: "Great service, clean rooms, and wonderful staff. Highly recommended for anyone visiting Colombo!",
-          createdAt: new Date().toISOString(),
-          adminResponse: "Thank you for your wonderful review! We look forward to serving you again."
-        },
-        {
-          _id: "2",
-          providerName: "Kandy City Tours",
-          providerType: "guide",
-          touristName: "Sarah Johnson",
-          rating: 5,
-          title: "Best tour guide ever!",
-          comment: "Our guide was knowledgeable and friendly. Made our trip to Kandy truly memorable. Learned so much about Sri Lankan culture.",
-          createdAt: new Date().toISOString()
-        },
-        {
-          _id: "3",
-          providerName: "Luxury Rentals",
-          providerType: "vehicleCenter",
-          touristName: "Michael Chen",
-          rating: 4,
-          title: "Good vehicle rental service",
-          comment: "Clean cars, fair prices, and smooth pickup process. Would definitely rent again on next visit.",
-          createdAt: new Date().toISOString(),
-          adminResponse: "Thank you for your feedback! We're constantly improving our service."
-        },
-        {
-          _id: "4",
-          providerName: "Sea View Hotel",
-          providerType: "hotel",
-          touristName: "Emma Wilson",
-          rating: 5,
-          title: "Beautiful ocean view!",
-          comment: "The room was perfect with stunning ocean views. Staff was very helpful and friendly.",
-          createdAt: new Date().toISOString()
-        },
-        {
-          _id: "5",
-          providerName: "Eco Adventure Tours",
-          providerType: "guide",
-          touristName: "David Lee",
-          rating: 5,
-          title: "Incredible wildlife experience",
-          comment: "Saw elephants and many birds. Guide was very knowledgeable about wildlife and history.",
-          createdAt: new Date().toISOString()
-        },
-        {
-          _id: "6",
-          providerName: "Budget Rentals",
-          providerType: "vehicleCenter",
-          touristName: "Priya Sharma",
-          rating: 4,
-          title: "Good value for money",
-          comment: "Car was in good condition, pickup and dropoff was smooth. Reasonable prices.",
-          createdAt: new Date().toISOString()
-        }
-      ];
-      setPublicFeedback(mockFeedback);
+      setPublicFeedback([]);
     } finally {
       setFeedbackLoading(false);
     }
@@ -225,7 +197,6 @@ export default function HomePage() {
       setLastUpdated(new Date());
     } catch (error) {
       console.error("Error fetching exchange rate:", error);
-      // Fallback mock rates
       const mockRates = {
         "LKR-USD": 0.0033,
         "LKR-EUR": 0.0031,
@@ -257,7 +228,7 @@ export default function HomePage() {
     }
   }, [amount, fromCurrency, toCurrency]);
 
-  // ✅ NOW call fetchPublicFeedback in useEffect (SAFE)
+  // NOW call fetchPublicFeedback in useEffect
   useEffect(() => {
     fetchPublicFeedback();
   }, []);
@@ -582,19 +553,30 @@ export default function HomePage() {
            favorites.guides.length + favorites.rooms.length + favorites.vehicles.length;
   };
 
+  // Star rating component
+  const StarRating = ({ rating }) => {
+    return (
+      <span style={{ color: "#f59e0b", fontSize: "14px", letterSpacing: "2px" }}>
+        {"★".repeat(Math.floor(rating))}
+        {rating % 1 !== 0 && "½"}
+        {"☆".repeat(5 - Math.ceil(rating))}
+      </span>
+    );
+  };
+
   return (
     <div style={styles.page}>
       <header style={styles.header}>
         <div style={styles.container}>
           <div style={styles.headerTop}>
-            <h1 style={styles.logo}>Booking.Sudern</h1>
+            <h1 style={styles.logo}>Booking SL</h1>
 
             <nav style={styles.mainNav}>
               <button style={styles.navBtn} onClick={() => scrollToSection("home")}>Home</button>
               <button style={styles.navBtn} onClick={() => scrollToSection("hotels")}>Hotels</button>
               <button style={styles.navBtn} onClick={() => scrollToSection("vehicle-centers")}>Vehicle Centers</button>
               <button style={styles.navBtn} onClick={() => scrollToSection("guides")}>Guides</button>
-              <button style={styles.navBtn} onClick={() => scrollToFeedback()}>⭐ Our Feedback</button>
+              <button style={styles.navBtn} onClick={() => scrollToFeedback()}> Customer Reviews</button>
               <button style={styles.navBtn} onClick={() => scrollToSection("about")}>About</button>
               <button style={styles.navBtn} onClick={() => scrollToSection("contact")}>Contact</button>
               <a href="/login" style={styles.loginBtn}>Login</a>
@@ -612,13 +594,13 @@ export default function HomePage() {
               style={{ ...styles.subNavBtn, ...styles.favoritesBtn }} 
               onClick={scrollToFavorites}
             >
-              ❤️ My Favorites ({getTotalFavorites()})
+               My Favorites ({getTotalFavorites()})
             </button>
             <button 
               style={{ ...styles.subNavBtn, ...styles.currencyBtn }} 
               onClick={scrollToCurrencyConverter}
             >
-              💱 Currency Converter
+              Currency Converter
             </button>
           </div>
         </div>
@@ -628,7 +610,7 @@ export default function HomePage() {
         <div style={styles.container}>
           <div style={styles.heroGrid}>
             <div>
-              <p style={styles.heroMini}>WELCOME TO BOOKING.SUDERN</p>
+              <p style={styles.heroMini}>WELCOME TO BOOKING SL</p>
               <h2 style={styles.heroTitle}>
                 Discover Hotels, Rooms, Vehicle Centers, Vehicles and Guides
               </h2>
@@ -948,56 +930,108 @@ export default function HomePage() {
         )}
       />
 
-      {/* ✅ FEEDBACK SECTION - Only shows admin-verified feedback */}
+      {/* FEEDBACK SECTION - With Tourist Profile Pictures */}
       <section ref={feedbackSectionRef} style={styles.feedbackSection}>
         <div style={styles.container}>
           <div style={styles.feedbackHeader}>
-            <h2 style={styles.sectionTitleCenter}>⭐ Our Customer Feedback</h2>
+            <h2 style={styles.sectionTitleCenter}>⭐ Customer Reviews & Feedback</h2>
             <p style={styles.feedbackSubtitle}>
               What our travelers say about their experiences with our verified service providers
             </p>
+            {feedbackStats.total > 0 && (
+              <div style={styles.feedbackStatsContainer}>
+                <div style={styles.statCard}>
+                  <span style={styles.statValue}>{feedbackStats.total}</span>
+                  <span style={styles.statLabel}>Total Reviews</span>
+                </div>
+                <div style={styles.statCard}>
+                  <span style={styles.statValue}>{feedbackStats.averageRating.toFixed(1)}</span>
+                  <span style={styles.statLabel}>Average Rating</span>
+                  <StarRating rating={feedbackStats.averageRating} />
+                </div>
+                <div style={styles.statCard}>
+                  <span style={styles.statValue}>{feedbackStats.byProviderType.hotel}</span>
+                  <span style={styles.statLabel}>Hotel Reviews</span>
+                </div>
+                <div style={styles.statCard}>
+                  <span style={styles.statValue}>{feedbackStats.byProviderType.guide}</span>
+                  <span style={styles.statLabel}>Guide Reviews</span>
+                </div>
+                <div style={styles.statCard}>
+                  <span style={styles.statValue}>{feedbackStats.byProviderType.vehicleCenter}</span>
+                  <span style={styles.statLabel}>Vehicle Reviews</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {feedbackLoading ? (
-            <div style={styles.message}>Loading reviews...</div>
+            <div style={styles.message}>Loading verified reviews...</div>
           ) : publicFeedback.length === 0 ? (
-            <div style={styles.message}>No reviews yet. Be the first to leave a review!</div>
+            <div style={styles.message}>
+              <p>No verified reviews yet.</p>
+              <p style={{ fontSize: "13px", marginTop: "8px" }}>
+                Be the first to leave a review after your booking!
+              </p>
+            </div>
           ) : (
             <div style={styles.feedbackGrid}>
-              {publicFeedback.map((review, index) => (
-                <div key={review._id || index} style={styles.feedbackCard}>
-                  <div style={styles.feedbackHeader}>
-                    <div style={styles.feedbackProvider}>
-                      <span style={styles.providerIcon}>
-                        {review.providerType === 'hotel' ? '🏨' : 
-                         review.providerType === 'guide' ? '👨‍🏫' : '🚗'}
-                      </span>
-                      <span style={styles.providerName}>{review.providerName}</span>
-                    </div>
-                    <div style={styles.feedbackRating}>
-                      <span style={styles.ratingStars}>
-                        {'⭐'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
-                      </span>
-                      <span style={styles.ratingValue}>{review.rating}.0</span>
-                    </div>
-                  </div>
-                  
-                  <h3 style={styles.feedbackTitle}>"{review.title}"</h3>
-                  <p style={styles.feedbackComment}>{review.comment}</p>
-                  
-                  <div style={styles.feedbackFooter}>
-                    <div style={styles.customerInfo}>
-                      <span style={styles.customerName}>— {review.touristName}</span>
-                    </div>
-                    {review.adminResponse && (
-                      <div style={styles.adminResponse}>
-                        <span style={styles.adminIcon}>👨‍💼</span>
-                        <span style={styles.adminText}>Admin: {review.adminResponse}</span>
+              {publicFeedback.map((review, index) => {
+                // Get avatar URL from tourist name
+                const avatarUrl = getAvatarUrl(review.touristName);
+                
+                return (
+                  <div key={review._id || index} style={styles.feedbackCard}>
+                    <div style={styles.feedbackCardHeader}>
+                      <div style={styles.feedbackProvider}>
+                        <span style={styles.providerIcon}>
+                          {review.providerType === 'hotel' ? '🏨' : 
+                           review.providerType === 'guide' ? '👨‍🏫' : '🚗'}
+                        </span>
+                        <span style={styles.providerName}>{review.providerName}</span>
                       </div>
-                    )}
+                      <div style={styles.feedbackRating}>
+                        <StarRating rating={review.rating} />
+                        <span style={styles.ratingValue}>{review.rating}.0</span>
+                      </div>
+                    </div>
+                    
+                    <h3 style={styles.feedbackTitle}>"{review.title}"</h3>
+                    <p style={styles.feedbackComment}>{review.comment}</p>
+                    
+                    <div style={styles.feedbackFooter}>
+                      {/* Tourist info with profile picture avatar */}
+                      <div style={styles.touristInfo}>
+                        <img 
+                          src={avatarUrl}
+                          alt={review.touristName}
+                          style={styles.touristAvatar}
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = getAvatarUrl('User');
+                          }}
+                        />
+                        <div style={styles.touristDetails}>
+                          <span style={styles.customerName}>{review.touristName}</span>
+                          <span style={styles.reviewDate}>
+                            {new Date(review.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      {review.adminResponse && (
+                        <div style={styles.adminResponse}>
+                          <span style={styles.adminIcon}>👨‍💼 Admin:</span>
+                          <span style={styles.adminText}>{review.adminResponse}</span>
+                        </div>
+                      )}
+                      <div style={styles.verifiedBadge}>
+                        ✓ Verified Review
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -2242,7 +2276,7 @@ const styles = {
     marginBottom: "12px",
   },
 
-  // Feedback Section Styles
+  // Feedback Section Styles with Tourist Profile Pictures
   feedbackSection: {
     backgroundColor: "#f0f7ff",
     padding: "60px 0",
@@ -2263,6 +2297,37 @@ const styles = {
     margin: "0 auto",
   },
 
+  feedbackStatsContainer: {
+    display: "flex",
+    justifyContent: "center",
+    gap: "24px",
+    marginTop: "24px",
+    flexWrap: "wrap",
+  },
+
+  statCard: {
+    backgroundColor: "#ffffff",
+    padding: "16px 24px",
+    borderRadius: "12px",
+    textAlign: "center",
+    minWidth: "100px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+  },
+
+  statValue: {
+    display: "block",
+    fontSize: "28px",
+    fontWeight: "700",
+    color: "#0D47A1",
+  },
+
+  statLabel: {
+    display: "block",
+    fontSize: "12px",
+    color: "#64748b",
+    marginTop: "4px",
+  },
+
   feedbackGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(3, 1fr)",
@@ -2280,6 +2345,15 @@ const styles = {
       transform: "translateY(-4px)",
       boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
     },
+  },
+
+  feedbackCardHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "16px",
+    flexWrap: "wrap",
+    gap: "8px",
   },
 
   feedbackProvider: {
@@ -2310,11 +2384,6 @@ const styles = {
     borderRadius: "20px",
   },
 
-  ratingStars: {
-    fontSize: "12px",
-    letterSpacing: "1px",
-  },
-
   ratingValue: {
     fontSize: "12px",
     fontWeight: "700",
@@ -2341,19 +2410,44 @@ const styles = {
     paddingTop: "16px",
   },
 
-  customerInfo: {
-    marginBottom: "8px",
+  // New styles for tourist profile pictures
+  touristInfo: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    marginBottom: "12px",
+    padding: "8px 0",
+  },
+
+  touristAvatar: {
+    width: "40px",
+    height: "40px",
+    borderRadius: "50%",
+    objectFit: "cover",
+    border: "2px solid #0D47A1",
+    backgroundColor: "#f0f0f0",
+  },
+
+  touristDetails: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4px",
   },
 
   customerName: {
-    fontSize: "13px",
+    fontSize: "14px",
     fontWeight: "600",
     color: "#0D47A1",
   },
 
+  reviewDate: {
+    fontSize: "11px",
+    color: "#94a3b8",
+  },
+
   adminResponse: {
     display: "flex",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: "8px",
     backgroundColor: "#f1f5f9",
     padding: "10px 12px",
@@ -2362,13 +2456,26 @@ const styles = {
   },
 
   adminIcon: {
-    fontSize: "14px",
+    fontSize: "12px",
+    fontWeight: "600",
+    color: "#0D47A1",
   },
 
   adminText: {
     fontSize: "12px",
     color: "#475569",
     lineHeight: 1.4,
+    flex: 1,
+  },
+
+  verifiedBadge: {
+    marginTop: "12px",
+    fontSize: "11px",
+    color: "#10b981",
+    display: "flex",
+    alignItems: "center",
+    gap: "4px",
+    justifyContent: "flex-end",
   },
 };
 

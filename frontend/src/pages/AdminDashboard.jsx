@@ -882,7 +882,7 @@ export default function AdminDashboard() {
         <Box sx={{ display: "flex", minHeight: "calc(100vh - 16px)" }}>
           {/* Sidebar */}
           <Box sx={{ width: { xs: 90, md: 250 }, background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)", borderRight: `1px solid ${COLORS.border}`, p: { xs: 1.2, md: 2 } }}>
-            <Typography sx={{ color: COLORS.dark, fontSize: { xs: "16px", md: "26px" }, fontWeight: 900, mb: 0.5, textAlign: { xs: "center", md: "left" } }}>{typeof window !== "undefined" && window.innerWidth < 900 ? "BS" : "Booking.Sudern"}</Typography>
+            <Typography sx={{ color: COLORS.dark, fontSize: { xs: "16px", md: "26px" }, fontWeight: 900, mb: 0.5, textAlign: { xs: "center", md: "left" } }}>{typeof window !== "undefined" && window.innerWidth < 900 ? "BS" : "Booking SL"}</Typography>
             <Typography sx={{ color: COLORS.textSoft, fontSize: "12px", mb: 2.5, display: { xs: "none", md: "block" } }}>Admin Panel</Typography>
             <Stack spacing={1.2}>
               <Button onClick={() => setSection("dashboard")} sx={menuItemStyle(section === "dashboard")}><DashboardIcon sx={{ mr: { xs: 0, md: 1 } }} /><Box sx={{ display: { xs: "none", md: "block" } }}>Dashboard</Box></Button>
@@ -956,9 +956,7 @@ export default function AdminDashboard() {
                 <Grid item xs={12} sm={6} md={4}><StatCard title="Guides" value={stats?.guides || 0} icon={<ExploreIcon sx={{ fontSize: 28, color: "white" }} />} color="#9c27b0" onClick={() => setSection("guides")} /></Grid>
                 <Grid item xs={12} sm={6} md={4}><StatCard title="Vehicle Owners" value={stats?.vehicleOwners || 0} icon={<DirectionsCarIcon sx={{ fontSize: 28, color: "white" }} />} color="#f44336" onClick={() => setSection("vehicle-centers")} /></Grid>
                 <Grid item xs={12} sm={6} md={4}><StatCard title="Pending Approvals" value={stats?.pendingApprovals || 0} icon={<PendingActionsIcon sx={{ fontSize: 28, color: "white" }} />} color="#ed6c02" onClick={() => { setSection("approvals"); setStatus("pending"); }} /></Grid>
-                <Grid item xs={12} sm={6} md={4}><StatCard title="Total Feedback" value={feedbackStats?.total || 0} icon={<RateReviewIcon sx={{ fontSize: 28, color: "white" }} />} color="#9c27b0" onClick={() => setSection("feedback")} /></Grid>
-                <Grid item xs={12} sm={6} md={4}><StatCard title="Pending Feedback" value={feedbackStats?.pending || 0} icon={<PendingActionsIcon sx={{ fontSize: 28, color: "white" }} />} color="#ed6c02" onClick={() => { setSection("feedback"); setFeedbackFilter("pending"); }} /></Grid>
-              </Grid>
+           </Grid>
             ) : section === "approvals" ? (
               filteredItems.length === 0 ? <Paper sx={{ p: 4, textAlign: "center" }}><Typography>No providers found</Typography></Paper> : (
                 <AnimatePresence>{filteredItems.map((user) => { const isOpen = openId === user._id; const profile = user.profile; const st = getStatusChip(user.approvalStatus);
